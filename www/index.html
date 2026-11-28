@@ -14,7 +14,7 @@
     <section id="v-atlas" class="view">
       <svg id="map"></svg>
       <div id="atlas-top">
-        <div id="year-label">AD 100</div>
+        <div class="row"><div id="year-label">AD 100</div><span class="spacer"></span><button id="cmp" class="chip">Compare two eras</button></div>
         <div id="hl-chips" class="chips"></div>
       </div>
       <div id="info" class="hidden"></div>
@@ -28,15 +28,17 @@
         </div>
       </div>
     </section>
+    <section id="v-stories" class="view"></section>
     <section id="v-library" class="view"></section>
     <section id="v-me" class="view"></section>
   </main>
   <div id="overlay" class="hidden"></div>
   <nav id="tabs">
-    <button data-v="today" class="on"><span class="ti">&#9788;</span>Today</button>
+    <button data-v="today" class="on"><span class="ti">&#9788;</span>Home</button>
     <button data-v="atlas"><span class="ti">&#9672;</span>Atlas</button>
-    <button data-v="library"><span class="ti">&#10070;</span>Library</button>
-    <button data-v="me"><span class="ti">&#9673;</span>Me</button>
+    <button data-v="stories"><span class="ti">&#10086;</span>Stories</button>
+    <button data-v="library"><span class="ti">&#10070;</span>Minds</button>
+    <button data-v="me"><span class="ti">&#9673;</span>Profile</button>
   </nav>
 </div>
 <script src="vendor/d3.min.js"></script>
@@ -46,6 +48,7 @@
 <script src="content.js"></script>
 <script src="stories-empires.js"></script>
 <script src="stories-thinkers.js"></script>
+<script src="enrich.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

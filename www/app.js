@@ -32,7 +32,7 @@ function mastery(o){const ids=o.quiz.map((_,i)=>o.id+":"+i);let m=0;ids.forEach(
 let cur="today";
 function go(v){cur=v;document.querySelectorAll(".view").forEach(el=>el.classList.toggle("active",el.id==="v-"+v));
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on",b.dataset.v===v));
-  closeOv(); if(v==="today")renderToday(); if(v==="library")renderLibrary(); if(v==="me")renderMe(); if(v==="atlas")Atlas.resize();}
+  closeOv(); if(v==="today")renderToday(); if(v==="library")renderLibrary(); if(v==="stories")renderStories(); if(v==="me")renderMe(); if(v==="atlas")Atlas.resize();}
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>go(b.dataset.v));
 const ov=$("#overlay");
 function openOv(title,html,onBack){ov.classList.remove("reading");ov.innerHTML=`<div class="ov-head"><button id="ov-back" aria-label="Back">&#8249;</button><h2 style="margin:0">${esc(title)}</h2></div>${html}`;
@@ -40,14 +40,18 @@ function openOv(title,html,onBack){ov.classList.remove("reading");ov.innerHTML=`
 function closeOv(){try{TTS.stop();}catch(e){}ov.classList.add("hidden");ov.classList.remove("reading");ov.innerHTML="";}
 
 /* ---------- TODAY ---------- */
-function nextEmpire(){return E.find(e=>!S.done[e.id]);}
+function nextEmpire(){return E.find(e=>e.day&&!S.done[e.id]);}
 function dailyThinker(){return T[Math.floor(today()/DAY)%T.length];}
 function renderToday(){
   const ne=nextEmpire(), due=dueCards().length, th=dailyThinker(), doneN=E.filter(e=>S.done[e.id]).length;
-  const dots=E.map(e=>`<div class="dot ${S.done[e.id]?"done":(ne&&ne.id===e.id?"now":"")}"></div>`).join("");
+  const PATH=E.filter(e=>e.day);
+  const pos=S.pos&&byId[S.pos.id]&&S.pos.ch<S.pos.n?S.pos:null;
+  const dots=PATH.map(e=>`<div class="dot ${S.done[e.id]?"done":(ne&&ne.id===e.id?"now":"")}"></div>`).join("");
   const reflectedToday=S.journal.some(j=>j.d===today());
   $("#v-today").innerHTML=`
-   <h1>Mind Atlas</h1><p class="muted">Ten minutes a day to understand the world.</p>
+   <div class="kicker" style="margin-bottom:2px">${new Date().toLocaleDateString(undefined,{weekday:"long"})} · your daily journey</div>
+   <h1>Mind Atlas</h1><p class="muted">Explore. Understand. Connect.</p>
+   ${pos?`<div class="card cont" id="go-cont"><div class="kicker">Continue reading</div><div class="row"><div class="spacer"><h3 style="margin:0">${esc(byId[pos.id].name)}</h3><span class="muted small">Chapter ${pos.ch+1} of ${pos.n} · ${esc(STORIES[pos.id][pos.ch].t)}</span></div><span class="cont-go">&#9654;</span></div><div class="bar" style="margin-top:10px"><i style="width:${Math.round(100*pos.ch/pos.n)}%"></i></div></div>`:""}
    <div class="stats"><div class="stat"><b>${S.streak}</b><span>day streak</span></div>
      <div class="stat"><b>${S.xp}</b><span>XP</span></div>
      <div class="stat"><b>${due}</b><span>reviews due</span></div></div>
@@ -56,8 +60,8 @@ function renderToday(){
       <div class="path">${dots}</div>
       <button class="btn block" id="go-lesson">Read the story · ${mins(ne.id)} min</button></div>`
     :`<div class="card hero"><div class="kicker">Start here · complete</div><h2>You know the backbone of world history</h2>
-      <p>All seven empires done. Explore the full Atlas, or pick a thinker in the Library.</p><div class="path">${dots}</div>
-      <button class="btn block" id="go-atlas">Open the Atlas</button></div>`}
+      <p>All seven empires done. Continue beyond Europe's textbooks in Stories: the Mali Empire and the Incas.</p><div class="path">${dots}</div>
+      <button class="btn block" id="go-atlas">Open Stories</button></div>`}
    ${due?`<div class="card"><div class="kicker">Review</div><p>${due} card${due>1?"s":""} ready. Recalling now is what makes it stick.</p>
       <button class="btn ghost block" id="go-review">Start review</button></div>`:""}
    <div class="card"><div class="kicker">Thinker of the day</div><h3>${esc(th.name)}</h3><p class="muted small">${esc(th.dates)} · ${esc(th.place)}</p>
@@ -65,9 +69,10 @@ function renderToday(){
    <div class="card"><div class="kicker">Question of the day</div><p class="pull" style="font-size:18px">${esc(th.question)}</p>
       ${reflectedToday?`<p class="muted small">Saved to your journal. Come back tomorrow for a new question.</p>`:
       `<textarea id="refl" placeholder="Write your answer in a few lines…"></textarea><button class="btn ghost block" id="save-refl">Save to journal</button>`}</div>
-   ${doneN?`<div class="card"><div class="kicker">Stories you've read</div>${E.filter(e=>S.done[e.id]).map(e=>`<div class="list-item" data-lesson="${e.id}"><div class="sw" style="background:${e.color}"></div><div class="t"><b>${esc(e.name)}</b><span class="muted small">Day ${e.day} · ${esc(e.dates)}</span></div><span class="badge ok">Done</span></div>`).join("")}</div>`:""}`;
+   ${doneN?`<div class="card"><div class="kicker">Stories you've finished</div>${E.filter(e=>S.done[e.id]).map(e=>`<div class="list-item" data-lesson="${e.id}"><div class="sw" style="background:${e.color}"></div><div class="t"><b>${esc(e.name)}</b><span class="muted small">${esc(e.dates)}</span></div><span class="badge ok">Done</span></div>`).join("")}</div>`:""}`;
+  const gc=$("#go-cont"); if(gc)gc.onclick=()=>openStory(pos.id,pos.ch);
   const b=$("#go-lesson"); if(b)b.onclick=()=>openLesson(ne.id);
-  const a=$("#go-atlas"); if(a)a.onclick=()=>go("atlas");
+  const a=$("#go-atlas"); if(a)a.onclick=()=>go("stories");
   const r=$("#go-review"); if(r)r.onclick=()=>startQuiz("Review",dueCards().slice(0,15),()=>{});
   document.querySelectorAll("[data-th]").forEach(el=>el.onclick=()=>openThinker(el.dataset.th));
   document.querySelectorAll("[data-lesson]").forEach(el=>el.onclick=()=>openLesson(el.dataset.lesson));
@@ -90,8 +95,8 @@ const TTS=(function(){const P=window.Capacitor&&window.Capacitor.Plugins&&window
     stop(){token++;try{if(P)P.stop();if(web)web.cancel();}catch(e){}}};})();
 function openLesson(id){openStory(id);}
 function openThinker(id){openStory(id);}
-function openStory(id){
-  const o=byId[id], isE=E.includes(o), ch=STORIES[id]||[];let i=0, listening=false, mm=null, pIdx=0;
+function openStory(id,start){
+  const o=byId[id], isE=E.includes(o), ch=STORIES[id]||[];let i=Math.min(start||0,ch.length), listening=false, mm=null, pIdx=0;
   const pages=ch.length+1;
   ov.classList.add("reading");ov.classList.remove("hidden");
   ov.innerHTML=`<div class="reader">
@@ -112,6 +117,7 @@ function openStory(id){
   if(lb)lb.onclick=()=>{if(listening){setListen(false);}else{setListen(true);if(i>=ch.length)i=0,render();speakFrom(0);}};
   function render(){
     ov.querySelectorAll(".segs i").forEach((x,k)=>x.classList.toggle("on",k<=i));
+    S.pos={id:o.id,ch:i,n:ch.length,t:Date.now()};save();
     const body=$("#r-body");
     if(i<ch.length){const c=ch[i], m=c.m||{};
       body.innerHTML=`<div class="r-kicker">Chapter ${i+1} of ${ch.length}</div><h2>${esc(c.t)}</h2>${c.p.map((t,k)=>`<p class="st${k===0?" drop":""}">${esc(t)}</p>`).join("")}`;
@@ -120,20 +126,33 @@ function openStory(id){
       else mm.set(c.y,null,o.ll,3.2,o.ll);
       $("#r-prev").style.visibility=i?"visible":"hidden";$("#r-next").innerHTML=i<ch.length-1?"Next &#8250;":"Finish &#8250;";$("#r-next").style.display="";}
     else{$("#mini-year").textContent=isE?o.dates:o.dates;
+      const xt=(window.EXTRAS||{})[o.id]||{};
+      const todayH=xt.today?`<div class="sec"><h3>Why it matters today</h3><p>${esc(xt.today)}</p></div>`:"";
+      const srcH=(xt.legend||xt.sources)?`<div class="sec src">${xt.legend?`<h3>Fact or legend?</h3><ul class="ideas">${xt.legend.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}${xt.sources?`<h3>Go further</h3><ul class="ideas">${xt.sources.map(x=>`<li>${esc(x)}</li>`).join("")}</ul>`:""}<p class="muted small">Stories are written to be read like a book, from established history. Scenes marked as legend or tradition are not attested facts.</p></div>`:"";
       if(isE){mm.set(o.year,o.id,o.center,o.zoom);
+        const thr=(xt.thread||[]).filter(t=>byId[t[0]]);
         body.innerHTML=`<div class="r-kicker">The end</div><h2>${esc(o.name)}</h2><p class="st drop">${esc(o.hook)}</p>
-        <p class="muted">Five questions now will fix this story in your memory. The ones you miss come back tomorrow.</p>
-        <button class="btn block" id="e-quiz">Test your memory</button><button class="btn ghost block" id="e-map">Explore it on the Atlas</button>`;
+        ${todayH}
+        ${xt.question?`<div class="sec"><h3>A question for you</h3><p class="pull" style="font-size:19px">${esc(xt.question)}</p><textarea id="e-refl" placeholder="What do you think?"></textarea><button class="btn ghost block" id="e-save">Save to journal</button></div>`:""}
+        <div class="sec"><h3>Fix it in your memory</h3><p class="muted">Five questions and a timeline. The ones you miss come back tomorrow.</p>
+        <button class="btn block" id="e-quiz">Test your memory</button>${TIMELINES[o.id]?`<button class="btn ghost block" id="e-tl">Timeline challenge</button>`:""}<button class="btn ghost block" id="e-map">Explore it on the Atlas</button></div>
+        ${thr.length?`<div class="sec"><h3>Follow the thread</h3>${thr.map(t=>`<div class="thread" data-th="${t[0]}"><b>${esc(byId[t[0]].name)}</b><span>${esc(t[1])}</span><i>&#8250;</i></div>`).join("")}</div>`:""}
+        ${srcH}`;
         $("#e-quiz").onclick=()=>{TTS.stop();startQuiz(o.name,o.quiz.map((_,k)=>o.id+":"+k),()=>{if(!S.done[o.id]){S.done[o.id]=Date.now();S.xp+=20;}save();});};
+        const tl=$("#e-tl");if(tl)tl.onclick=()=>{TTS.stop();timelineChallenge(o.id);};
+        const es=$("#e-save");if(es)es.onclick=()=>{const v=$("#e-refl").value.trim();if(!v)return;S.journal.unshift({d:today(),q:xt.question,a:v});S.xp+=5;touchStreak();save();es.textContent="Saved";};
+        ov.querySelectorAll(".thread[data-th]").forEach(el=>el.onclick=()=>{TTS.stop();openStory(el.dataset.th);});
         $("#e-map").onclick=()=>{go("atlas");Atlas.show(o.year,o.id,true);};}
       else{mm.set(o.year,null,o.ll,3.2,o.ll);
         body.innerHTML=`<div class="r-kicker">Their world</div><h2>${esc(o.name)}</h2><p class="st drop">${esc(o.one)}</p>
         <div class="sec"><h3>Key ideas</h3><ul class="ideas">${o.ideas.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
+        ${todayH}
         <div class="sec"><h3>Read them</h3><ul class="ideas">${o.works.map(x=>`<li>${esc(x)}</li>`).join("")}</ul></div>
-        <div class="sec"><h3>In conversation with</h3><div class="chips" style="flex-wrap:wrap">${o.talks.map(x=>`<button class="chip" data-th="${x}">${esc(byId[x].name)}</button>`).join("")}</div></div>
+        <div class="sec"><h3>In conversation with</h3>${o.talks.map(x=>{const l=(window.IDEA_LINKS||[]).find(e=>(e[0]===o.id&&e[1]===x)||(e[1]===o.id&&e[0]===x));return `<div class="thread" data-th="${x}"><b>${esc(byId[x].name)}</b><span>${esc(l?l[3]:byId[x].one)}</span><i>&#8250;</i></div>`;}).join("")}</div>
         <div class="sec"><h3>Their question to you</h3><p class="pull" style="font-size:19px">${esc(o.question)}</p>
         <textarea id="t-refl" placeholder="What do you think?"></textarea><button class="btn ghost block" id="t-save">Save to journal</button></div>
-        <button class="btn block" id="t-quiz">Test your memory</button><button class="btn ghost block" id="t-map">See them on the Atlas</button>`;
+        <button class="btn block" id="t-quiz">Test your memory</button><button class="btn ghost block" id="t-map">See them on the Atlas</button>
+        ${srcH}`;
         ov.querySelectorAll("[data-th]").forEach(el=>el.onclick=()=>{TTS.stop();openStory(el.dataset.th);});
         $("#t-save").onclick=()=>{const v=$("#t-refl").value.trim();if(!v)return;S.journal.unshift({d:today(),q:o.question,a:v});S.xp+=5;touchStreak();save();$("#t-save").textContent="Saved";};
         $("#t-quiz").onclick=()=>{TTS.stop();startQuiz(o.name,o.quiz.map((_,k)=>o.id+":"+k),()=>{S.thinkersDone[o.id]=1;save();});};
@@ -169,18 +188,62 @@ function startQuiz(title,ids,onEnd){let i=0,score=0;
       <button class="btn block" id="q-done">Done</button>`,()=>{closeOv();refresh();});
     $("#q-done").onclick=()=>{closeOv();refresh();};}
   step();}
-function refresh(){if(cur==="today")renderToday();if(cur==="library")renderLibrary();if(cur==="me")renderMe();}
+function refresh(){if(cur==="stories")renderStories();if(cur==="today")renderToday();if(cur==="library")renderLibrary();if(cur==="me")renderMe();}
 
-/* ---------- LIBRARY ---------- */
+/* ---------- STORIES TAB ---------- */
+function storyItem(e){const d=S.done[e.id];const reading=S.pos&&S.pos.id===e.id&&S.pos.ch<S.pos.n&&!d;
+  return `<div class="list-item" data-st="${e.id}"><div class="sw" style="background:${e.color}"></div><div class="t"><b>${esc(e.name)}</b><span class="muted small">${esc(e.dates)} · ${STORIES[e.id].length} chapters · ${mins(e.id)} min</span><div class="small" style="margin-top:4px">${esc(e.hook)}</div></div>${d?'<span class="badge ok">Read</span>':reading?'<span class="badge">Reading</span>':""}</div>`;}
+function renderStories(){
+  const path=E.filter(e=>e.day), world=E.filter(e=>e.path==="world");
+  $("#v-stories").innerHTML=`<h1>Stories</h1><p class="muted">History told like a book: chapters, people, turning points.</p>
+   <div class="kicker" style="margin-top:18px">Path 1 · Start here</div><h3>Seven empires that shaped the world</h3><p class="muted small">In chronological order, one a day. Together they form the backbone of world history.</p>
+   ${path.map(storyItem).join("")}
+   <div class="kicker" style="margin-top:22px">Path 2 · Beyond the textbooks</div><h3>The empires Europe forgot to teach</h3><p class="muted small">Great civilizations of Africa and the Americas.</p>
+   ${world.map(storyItem).join("")}
+   <div class="card" style="margin-top:18px"><div class="kicker">Timeline challenges</div><p class="small">Put five events of each story in order. Best after reading.</p><div class="chips" style="flex-wrap:wrap">${E.filter(e=>TIMELINES[e.id]).map(e=>`<button class="chip" data-tl="${e.id}"><span class="legend-sw" style="background:${e.color}"></span>${esc(e.name.replace(/^The /,""))}</button>`).join("")}</div></div>`;
+  document.querySelectorAll("#v-stories [data-st]").forEach(el=>el.onclick=()=>{const id=el.dataset.st;openStory(id,S.pos&&S.pos.id===id&&!S.done[id]?S.pos.ch:0);});
+  document.querySelectorAll("#v-stories [data-tl]").forEach(el=>el.onclick=()=>timelineChallenge(el.dataset.tl));
+}
+
+/* ---------- TIMELINE CHALLENGE ---------- */
+function timelineChallenge(id){const o=byId[id];const evs=TIMELINES[id].slice();const shuf=evs.map((e,k)=>[Math.random(),k]).sort((a,b)=>a[0]-b[0]).map(x=>x[1]);let picked=[];
+  function view(){const done=picked.length===evs.length;
+    openOv("Timeline: "+o.name.replace(/^The /,""),`<p class="muted">Tap the events from the earliest to the latest.</p>
+     <div class="tl-picked">${picked.map((k,n)=>{const ok=done?k===n:null;return `<div class="tl-row ${done?(ok?"right":"wrong"):""}"><span class="tl-n">${n+1}</span><span>${esc(evs[k][1])}</span>${done?`<b>${fmtYear(evs[k][0])}</b>`:""}</div>`;}).join("")}</div>
+     ${done?"":`<div>${shuf.filter(k=>!picked.includes(k)).map(k=>`<button class="opt" data-k="${k}">${esc(evs[k][1])}</button>`).join("")}</div>`}
+     ${done?`<div class="why">${picked.every((k,n)=>k===n)?"<b>Perfect order.</b> ":"<b>Here is the real order:</b> "}${evs.map(e=>`${fmtYear(e[0])} — ${esc(e[1])}`).join(" · ")}</div><button class="btn block" id="tl-again">Try again</button><button class="btn ghost block" id="tl-done">Done</button>`:(picked.length?`<button class="btn ghost block" id="tl-undo">Undo</button>`:"")}`,()=>{closeOv();refresh();});
+    ov.querySelectorAll(".opt[data-k]").forEach(b=>b.onclick=()=>{picked.push(+b.dataset.k);if(picked.length===evs.length){const sc=picked.filter((k,n)=>k===n).length;S.xp+=sc;touchStreak();save();}view();});
+    const u=$("#tl-undo");if(u)u.onclick=()=>{picked.pop();view();};
+    const ag=$("#tl-again");if(ag)ag.onclick=()=>timelineChallenge(id);
+    const dn=$("#tl-done");if(dn)dn.onclick=()=>{closeOv();refresh();};}
+  view();}
+
+/* ---------- MINDS ---------- */
+const WEB_POS={socrates:[60,70],confucius:[230,40],plato:[95,165],aristotle:[200,150],augustine:[60,265],ibnrushd:[245,245],marcus:[160,320],kierkegaard:[50,385],dostoevsky:[180,410],nietzsche:[290,350],camus:[230,500]};
 function renderLibrary(){
-  $("#v-library").innerHTML=`<h1>Library of Minds</h1><p class="muted">Thinkers in conversation across 2,500 years.</p>
-  ${T.map(t=>`<div class="list-item" data-th="${t.id}"><div class="t"><b>${esc(t.name)}</b><span class="muted small">${esc(t.dates)} · ${esc(t.place)} · ${mins(t.id)} min story</span><div class="small" style="margin-top:4px">${esc(t.one)}</div></div>${S.thinkersDone[t.id]?'<span class="badge ok">Quizzed</span>':""}</div>`).join("")}`;
-  document.querySelectorAll("#v-library [data-th]").forEach(el=>el.onclick=()=>openThinker(el.dataset.th));
+  const L=window.IDEA_LINKS||[], BQ=window.BIG_QUESTIONS||[];
+  $("#v-library").innerHTML=`<h1>Minds</h1><p class="muted">Great thinkers, and the questions that connect them.</p>
+   <div class="kicker" style="margin-top:16px">Big questions</div>
+   ${BQ.map(b=>`<div class="card bq"><h3>${esc(b.q)}</h3><p class="muted small">${esc(b.blurb)}</p><div class="chips" style="flex-wrap:wrap">${b.ids.map(x=>`<button class="chip" data-th="${x}">${esc(byId[x].name)}</button>`).join("")}</div></div>`).join("")}
+   <div class="kicker" style="margin-top:18px">The web of ideas</div>
+   <p class="muted small">Solid lines: documented influence. Dotted lines: shared themes, not direct influence. Tap a line.</p>
+   <div class="card" style="padding:8px"><svg id="web" viewBox="0 0 340 540" width="100%"></svg><div id="web-info" class="why small">Tap a line to see how two thinkers are connected.</div></div>
+   <div class="kicker" style="margin-top:18px">All thinkers</div>
+   ${T.map(t=>`<div class="list-item" data-th="${t.id}"><div class="t"><b>${esc(t.name)}</b><span class="muted small">${esc(t.dates)} · ${esc(t.place)} · ${mins(t.id)} min story</span><div class="small" style="margin-top:4px">${esc(t.one)}</div></div>${S.thinkersDone[t.id]?'<span class="badge ok">Quizzed</span>':""}</div>`).join("")}`;
+  document.querySelectorAll("#v-library [data-th]").forEach(el=>el.onclick=()=>openStory(el.dataset.th));
+  const svg=d3.select("#web");
+  svg.selectAll("line.hit").data(L).join("line").attr("class",d=>"web-l "+d[2]).attr("x1",d=>WEB_POS[d[0]][0]).attr("y1",d=>WEB_POS[d[0]][1]).attr("x2",d=>WEB_POS[d[1]][0]).attr("y2",d=>WEB_POS[d[1]][1]);
+  svg.selectAll("line.tap").data(L).join("line").attr("class","web-tap").attr("x1",d=>WEB_POS[d[0]][0]).attr("y1",d=>WEB_POS[d[0]][1]).attr("x2",d=>WEB_POS[d[1]][0]).attr("y2",d=>WEB_POS[d[1]][1])
+    .on("click",(ev,d)=>{svg.selectAll(".web-l").classed("on",x=>x===d);$("#web-info").innerHTML=`<b>${esc(byId[d[0]].name)} &#8212; ${esc(byId[d[1]].name)}</b><br>${esc(d[3])}`;});
+  const n=svg.selectAll("g.node").data(Object.keys(WEB_POS)).join("g").attr("class","node").attr("transform",d=>`translate(${WEB_POS[d]})`).on("click",(ev,d)=>openStory(d));
+  n.append("circle").attr("r",7);
+  const SHORT={augustine:"Augustine",ibnrushd:"Ibn Rushd",marcus:"Marcus Aurelius"};
+  n.append("text").attr("y",-12).text(d=>SHORT[d]||byId[d].name.split(" ").slice(-1)[0]);
 }
 /* ---------- ME ---------- */
 function renderMe(){
   const cards=Object.keys(S.cards).length;
-  $("#v-me").innerHTML=`<h1>Your progress</h1>
+  $("#v-me").innerHTML=`<h1>Profile</h1>
    <div class="stats"><div class="stat"><b>${S.streak}</b><span>day streak</span></div><div class="stat"><b>${S.xp}</b><span>XP</span></div><div class="stat"><b>${cards}</b><span>cards learned</span></div></div>
    <div class="card"><div class="kicker">Empires · mastery</div>
    ${E.map(e=>{const m=Math.round(mastery(e)*100);return `<div style="margin:10px 0"><div class="row small"><span><span class="legend-sw" style="background:${e.color}"></span>${esc(e.name)}</span><span class="spacer"></span><span class="muted">${S.done[e.id]?m+"%":"not started"}</span></div><div class="bar"><i style="width:${m}%;background:${e.color}"></i></div></div>`}).join("")}
@@ -192,6 +255,24 @@ function renderMe(){
    <button class="btn ghost block" id="reset">Reset all progress</button></div>`;
   $("#reset").onclick=function(){if(this.dataset.c){S=null;try{localStorage.removeItem(KEY);}catch(e){}load();renderMe();}else{this.dataset.c=1;this.textContent="Tap again to confirm reset";}};
 }
+
+/* ---------- COMPARE TWO ERAS ---------- */
+function compareEras(){let a=YEARS.indexOf(-500),b=YEARS.indexOf(500);
+  openOv("Compare two eras",`<p class="muted small">Pick two moments. Below the maps: what happened in between.</p>
+   <div class="cmp-map"><svg id="cm1"></svg><div class="mini-year" id="cy1"></div></div>
+   <input id="cs1" class="cmp-s" type="range" min="0" max="${YEARS.length-1}" value="${a}">
+   <div class="cmp-map"><svg id="cm2"></svg><div class="mini-year" id="cy2"></div></div>
+   <input id="cs2" class="cmp-s" type="range" min="0" max="${YEARS.length-1}" value="${b}">
+   <div class="chips" style="flex-wrap:wrap;margin:8px 0 12px">${[[-500,500],[100,1279],[1492,1914],[1914,1945]].map(([x,y])=>`<button class="chip" data-p="${x},${y}">${fmtYear(x)} vs ${fmtYear(y)}</button>`).join("")}</div>
+   <div class="card"><div class="kicker">In between</div><div id="cmp-ev"></div></div>`,()=>{closeOv();});
+  const m1=Atlas.mini($("#cm1")),m2=Atlas.mini($("#cm2"));
+  function upd(){const y1=YEARS[Math.min(a,b)],y2=YEARS[Math.max(a,b)];
+    m1.set(YEARS[a],null,[30,30],1.15);m2.set(YEARS[b],null,[30,30],1.15);$("#cy1").textContent=fmtYear(YEARS[a]);$("#cy2").textContent=fmtYear(YEARS[b]);
+    const ev=EV.filter(e=>e[0]>y1&&e[0]<=y2);const step=Math.max(1,Math.ceil(ev.length/14));const pick=ev.filter((e,k)=>k%step===0);
+    $("#cmp-ev").innerHTML=ev.length?`<p class="muted small">${ev.length} key events in ${y2-y1} years${step>1?" — a selection":""}:</p>`+pick.map(e=>`<div class="ev-row"><b>${fmtYear(e[0])}</b><span>${esc(e[1])}</span></div>`).join(""):`<p class="muted small">Pick two different moments.</p>`;}
+  $("#cs1").oninput=e=>{a=+e.target.value;upd();};$("#cs2").oninput=e=>{b=+e.target.value;upd();};
+  ov.querySelectorAll("[data-p]").forEach(c=>c.onclick=()=>{const [x,y]=c.dataset.p.split(",").map(Number);a=YEARS.indexOf(x);b=YEARS.indexOf(y);if(a<0)a=0;if(b<0)b=0;$("#cs1").value=a;$("#cs2").value=b;upd();});
+  upd();}
 
 /* ---------- ATLAS ---------- */
 const Atlas=(function(){
@@ -260,6 +341,7 @@ const Atlas=(function(){
     playing=setInterval(()=>{if(idx>=YEARS.length-1){stop();return;}idx++;draw();},900);};
   window.addEventListener("resize",()=>{if(cur==="atlas")resize();});
   chips();
+  $("#cmp").onclick=()=>compareEras();
   return {resize,show,mini};
 })();
 
