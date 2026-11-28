@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#14110d">
+<title>Mind Atlas</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app">
+  <main id="views">
+    <section id="v-today" class="view active"></section>
+    <section id="v-atlas" class="view">
+      <svg id="map"></svg>
+      <div id="atlas-top">
+        <div id="year-label">AD 100</div>
+        <div id="hl-chips" class="chips"></div>
+      </div>
+      <div id="info" class="hidden"></div>
+      <div id="atlas-bottom">
+        <div id="events"></div>
+        <div class="slider-row">
+          <button id="prev" class="icon" aria-label="Previous">&#8249;</button>
+          <input id="slider" type="range" min="0" max="10" step="1" value="0">
+          <button id="next" class="icon" aria-label="Next">&#8250;</button>
+          <button id="play" class="icon play" aria-label="Play">&#9654;</button>
+        </div>
+      </div>
+    </section>
+    <section id="v-library" class="view"></section>
+    <section id="v-me" class="view"></section>
+  </main>
+  <div id="overlay" class="hidden"></div>
+  <nav id="tabs">
+    <button data-v="today" class="on"><span class="ti">&#9788;</span>Today</button>
+    <button data-v="atlas"><span class="ti">&#9672;</span>Atlas</button>
+    <button data-v="library"><span class="ti">&#10070;</span>Library</button>
+    <button data-v="me"><span class="ti">&#9673;</span>Me</button>
+  </nav>
+</div>
+<script src="vendor/d3.min.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
+<script src="land.js"></script>
+<script src="maps.js"></script>
+<script src="content.js"></script>
+<script src="stories-empires.js"></script>
+<script src="stories-thinkers.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
