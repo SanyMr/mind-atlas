@@ -2,6 +2,8 @@ name: Build APK
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -13,8 +15,16 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - run: npm install
       - run: npx cap sync android
-      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon
+      - run: chmod +x android/gradlew && cd android && ./gradlew assembleDebug --no-daemon && cp app/build/outputs/apk/debug/app-debug.apk app/build/outputs/apk/debug/MindAtlas.apk
       - uses: actions/upload-artifact@v4
         with:
           name: MindAtlas-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
+      - uses: softprops/action-gh-release@v2
+        if: github.ref == 'refs/heads/main'
+        with:
+          tag_name: latest
+          name: Mind Atlas (latest build)
+          body: Install MindAtlas.apk on your Android phone (allow "install unknown apps" when asked).
+          make_latest: true
+          files: android/app/build/outputs/apk/debug/MindAtlas.apk
