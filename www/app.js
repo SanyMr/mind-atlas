@@ -5,6 +5,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const fmtYear=y=>y<0?`${-y} BC`:(y<1000?`AD ${y}`:`${y}`);
 const DAY=86400000;
+const roman=n=>{const m=[[10,"X"],[9,"IX"],[5,"V"],[4,"IV"],[1,"I"]];let r="";for(const [v,c] of m)while(n>=v){r+=c;n-=v;}return r;};
 const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();};
 const E=window.EMPIRES, T=window.THINKERS, EV=window.EVENTS, YEARS=window.MAP_YEARS;
 const byId=Object.fromEntries([...E,...T].map(x=>[x.id,x]));
@@ -55,7 +56,7 @@ function renderToday(){
    <div class="stats"><div class="stat"><b>${S.streak}</b><span>day streak</span></div>
      <div class="stat"><b>${S.xp}</b><span>XP</span></div>
      <div class="stat"><b>${due}</b><span>reviews due</span></div></div>
-   ${ne?`<div class="card hero"><div class="kicker">Today's story · Day ${ne.day} of 7</div>
+   ${ne?`<div class="card hero"><div class="kicker">Today's story — day ${roman(ne.day)} of VII</div>
       <h2>${esc(ne.name)}</h2><p class="muted small">${esc(ne.dates)}</p><p>${esc(ne.hook)}</p>
       <div class="path">${dots}</div>
       <button class="btn block" id="go-lesson">Read the story · ${mins(ne.id)} min</button></div>`
@@ -120,7 +121,7 @@ function openStory(id,start){
     S.pos={id:o.id,ch:i,n:ch.length,t:Date.now()};save();
     const body=$("#r-body");
     if(i<ch.length){const c=ch[i], m=c.m||{};
-      body.innerHTML=`<div class="r-kicker">Chapter ${i+1} of ${ch.length}</div><h2>${esc(c.t)}</h2>${c.p.map((t,k)=>`<p class="st${k===0?" drop":""}">${esc(t)}</p>`).join("")}`;
+      body.innerHTML=`<div class="r-kicker">Chapter ${roman(i+1)} &nbsp;·&nbsp; ${fmtYear(c.y)}</div><h2>${esc(c.t)}</h2>${c.p.map((t,k)=>`<p class="st${k===0?" drop":""}">${esc(t)}</p>`).join("")}`;
       $("#mini-year").textContent=fmtYear(c.y);
       if(isE)mm.set(m.y!=null?m.y:c.y,o.id,m.c||o.center,m.z||o.zoom);
       else mm.set(c.y,null,o.ll,3.2,o.ll);
@@ -284,9 +285,9 @@ const Atlas=(function(){
   const cache={}; let idx=YEARS.indexOf(100), hl=null, sel=null, pin=null, k=1, playing=null;
   function feats(y){if(!cache[y]){const t=MAPS[y];const o=t.objects[Object.keys(t.objects)[0]];cache[y]=topojson.feature(t,o).features.filter(f=>f.geometry);}return cache[y];}
   function hash(s){let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))|0;return Math.abs(h);}
-  function baseColor(f){const s=(f.properties.SUBJECTO||f.properties.NAME||"?");const h=hash(s)%360;return d3.hsl(h,.28,.36).formatHex();}
+  function baseColor(f){const s=(f.properties.SUBJECTO||f.properties.NAME||"?");const h=hash(s)%360;return d3.hsl(h,.30,.80).formatHex();}
   function matches(e,f){const p=f.properties;return (e.match.name&&e.match.name.test(p.NAME||""))||(e.match.subj&&e.match.subj.test(p.SUBJECTO||""));}
-  function colorFor(f,h){if(h){const e=byId[h];return matches(e,f)?e.color:d3.hsl(baseColor(f)).darker(1.2).formatHex();}
+  function colorFor(f,h){if(h){const e=byId[h];return matches(e,f)?e.color:"#E4DCCB";}
     for(const e of E){if(matches(e,f))return e.color;}return baseColor(f);}
   function color(f){return colorFor(f,hl);}
   function mini(el){const svg=d3.select(el);svg.selectAll("*").remove();const mg=svg.append("g");const pr=d3.geoNaturalEarth1(),pa=d3.geoPath(pr);
@@ -321,7 +322,7 @@ const Atlas=(function(){
     $("#events").innerHTML=list.length?`<span class="muted">Around ${fmtYear(y1)}:</span> `+list.map(([yy,t])=>`<b>${fmtYear(yy)}</b> ${esc(t)}`).join(" · "):`<span class="muted">Tap a territory to see who ruled it.</span>`;}
   function info(){const el=$("#info");if(!sel){el.classList.add("hidden");return;}
     const p=sel.properties, e=E.find(e=>matches(e,sel));
-    el.innerHTML=`<b>${esc(p.NAME||"Unknown")}</b>${p.SUBJECTO&&p.SUBJECTO!==p.NAME?`<div class="muted small">Part of / ruled by: ${esc(p.SUBJECTO)}</div>`:""}
+    el.innerHTML=!p.NAME?`<b>No state here</b><div class="muted small" style="margin-top:4px">At this date, people here lived in villages, clans or nomadic groups rather than under a kingdom or empire — as most of humanity did for most of history.</div>`:`<b>${esc(p.NAME)}</b>${p.SUBJECTO&&p.SUBJECTO!==p.NAME?`<div class="muted small">Part of / ruled by: ${esc(p.SUBJECTO)}</div>`:""}
       ${e?`<button class="btn ghost block" id="info-l" style="margin-top:8px"><span class="legend-sw" style="background:${e.color}"></span>${S.done[e.id]?"Re-read":"Read"} the story: ${esc(e.name)}</button>`:""}`;
     el.classList.remove("hidden"); const b=$("#info-l"); if(b)b.onclick=()=>openStory(e.id);}
   function chips(){$("#hl-chips").innerHTML=`<button class="chip ${hl?"":"on"}" data-h="">All</button>`+E.map(e=>`<button class="chip ${hl===e.id?"on":""}" data-h="${e.id}"><span class="legend-sw" style="background:${e.color}"></span>${esc(e.name.replace(/^The /,""))}</button>`).join("");
@@ -340,6 +341,7 @@ const Atlas=(function(){
   $("#play").onclick=()=>{if(playing){stop();return;} if(idx>=YEARS.length-1)idx=0;$("#play").innerHTML="&#10074;&#10074;";
     playing=setInterval(()=>{if(idx>=YEARS.length-1){stop();return;}idx++;draw();},900);};
   window.addEventListener("resize",()=>{if(cur==="atlas")resize();});
+  let firstOpen=true;const _resize=resize;resize=function(){_resize();if(firstOpen&&svg.node().clientWidth){firstOpen=false;const n=svg.node(),w=n.clientWidth,h=n.clientHeight,c=proj([30,14]);svg.call(zoom.transform,d3.zoomIdentity.translate(w/2,h/2.2).scale(2.5).translate(-c[0],-c[1]));}};
   chips();
   $("#cmp").onclick=()=>compareEras();
   return {resize,show,mini};

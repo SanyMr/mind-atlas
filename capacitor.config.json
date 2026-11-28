@@ -2,6 +2,6 @@
   "appId": "com.mindatlas.app",
   "appName": "Mind Atlas",
   "webDir": "www",
-  "backgroundColor": "#14110d",
-  "android": { "backgroundColor": "#14110d" }
+  "backgroundColor": "#F3EEE3",
+  "android": { "backgroundColor": "#F3EEE3" }
 }
