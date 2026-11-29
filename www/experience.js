@@ -48,6 +48,10 @@ function getDoc(id){
 const startYear = id => { const d = getDoc(id); return d.chapters[0] ? d.chapters[0].y : 0; };
 const docMins = id => { const d = getDoc(id); let w = 0; d.chapters.forEach(c => c.paras.forEach(p => w += tx(p).split(/\s+/).length)); return Math.max(1, Math.round(w / 210)); };
 
+/* ---------- recorded narration player ---------- */
+let NARR = null;
+const narr = () => { if (!NARR) { NARR = new Audio(); NARR.preload = "auto"; } return NARR; };
+
 /* ---------- year counter ---------- */
 function countTo(el, to){
   const from = +el.dataset.v || to; el.dataset.v = to;
@@ -176,7 +180,7 @@ function openStory(id, start){
 
   // narration synced with scroll (and therefore with the map)
   const lb = $("#r-listen"); let listening = false;
-  function setListen(on){ listening = on; if (lb) lb.innerHTML = on ? `&#10074;&#10074; ${t("pause")}` : `&#9654; ${t("listen")}`; if (!on) { TTS.stop(); paras.forEach(p => p.classList.remove("now")); } }
+  function setListen(on){ if (!on && NARR) { NARR.pause(); NARR.removeAttribute("src"); } listening = on; if (lb) lb.innerHTML = on ? `&#10074;&#10074; ${t("pause")}` : `&#9654; ${t("listen")}`; if (!on) { TTS.stop(); paras.forEach(p => p.classList.remove("now")); } }
   function speak(i){
     if (!listening) return;
     if (i >= paras.length) { setListen(false); endEl.scrollIntoView({behavior:"smooth"}); return; }
@@ -185,7 +189,15 @@ function openStory(id, start){
     ov.scrollTo({top, behavior:"smooth"}); applyPara(i);
     const p = ch[+el.dataset.ci].paras[+el.dataset.pi];
     const pre = +el.dataset.pi === 0 ? tx(ch[+el.dataset.ci].t) + ". " : "";
-    TTS.speak(pre + tx(p), () => speak(i + 1), L());
+    const fallback = () => { if (listening) TTS.speak(pre + tx(p), () => speak(i + 1), L()); };
+    // recorded narration (Dia, English) if the file exists, otherwise the phone's voice
+    if (L() === "en") {
+      const a = narr(); let settled = false;
+      a.onended = () => { if (listening) speak(i + 1); };
+      a.onerror = () => { if (!settled) { settled = true; fallback(); } };
+      a.src = `audio/${id}/en/c${el.dataset.ci}p${el.dataset.pi}.mp3`;
+      a.play().then(() => { settled = true; }).catch(() => { if (!settled) { settled = true; fallback(); } });
+    } else fallback();
   }
   if (lb) lb.onclick = () => { if (listening) setListen(false); else { setListen(true); speak(Math.max(0, curPara)); } };
   $("#r-x").onclick = () => { setListen(false); io.disconnect(); eo.disconnect(); closeOv(); refresh(); };

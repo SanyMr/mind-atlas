@@ -30,3 +30,11 @@ All lessons, thinkers, quizzes and events are in `www/content.js`. After editing
 
 ## Credits
 Historical borders: *historical-basemaps* by André Ourednik, GPL-3.0 (borders are approximate). Coastlines: Natural Earth via world-atlas. Because the map data is GPL-3.0, keep this app GPL-compatible if you ever distribute it publicly.
+
+## Narration with Dia (free)
+1. Open `tools/Dia_narration_Colab.ipynb` in Google Colab:
+   https://colab.research.google.com/github/SanyMr/mind-atlas/blob/main/tools/Dia_narration_Colab.ipynb
+2. Runtime → Change runtime type → T4 GPU, then run the cells in order.
+3. It records one MP3 per paragraph into `www/audio/<story>/en/` and pushes them; GitHub rebuilds the APK.
+The app plays these files when you press Listen and falls back to the phone voice when a file is missing (and for French).
+If you change story texts, run `node tools/make_manifest.js` to refresh `narration/manifest.json`.
